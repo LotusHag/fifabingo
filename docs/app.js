@@ -20,10 +20,13 @@
   let view = 'play';
   let showSetup = false;
   let setupSize = null;
+  let setupMode = 'line';
   let pollTimer = null;
-  let lastLines = null;
+  let lastWins = null;
   let busy = false;
   let pendingMarks = 0;
+  let armedPlayer = null;
+  let armTimer = null;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -168,10 +171,11 @@
   function setState(data) {
     const prevNight = state?.night?.id;
     state = data;
-    if (data.night && data.night.id !== prevNight) lastLines = null;
+    if (data.night && data.night.id !== prevNight) lastWins = null;
     if (data.me) {
-      if (lastLines !== null && data.me.lines > lastLines) celebrate();
-      lastLines = data.me.lines;
+      const wins = winsOf(data.me);
+      if (lastWins !== null && wins > lastWins) celebrate();
+      lastWins = wins;
     }
     if (data.night && store.player(data.night.id) && !data.me) store.setPlayer(data.night.id, null);
     if (typeof data.quoteCount === 'number') $('#quote-count').textContent = data.quoteCount;
@@ -180,13 +184,18 @@
 
   /* Play view */
 
+  const isFull = () => state?.night?.mode === 'full';
+  // What counts as a bingo this night: completed lines, or 1 once the whole card is done.
+  const winsOf = (p) => (isFull() ? p.full : p.lines);
+  const MODE_LABEL = { line: 'Rij', full: 'Volle kaart' };
+
   function renderPlay() {
     if (!state) return;
     const { night, me } = state;
 
     $('#me-chip').hidden = !me;
     if (me) $('#me-chip').innerHTML = `<span class="avatar">${esc(me.name[0])}</span>${esc(me.name)}`;
-    $('#night-label').textContent = night ? `${dateLabel(night.created_at)} · ${night.size}×${night.size}` : '';
+    $('#night-label').textContent = night ? `${dateLabel(night.created_at)} · ${night.size}×${night.size} · ${MODE_LABEL[night.mode] || 'Rij'}` : '';
     $('#new-night').hidden = !night || showSetup;
 
     const area = $('#card-area');
@@ -226,14 +235,23 @@
       .map((s) => `<button class="size ${s === setupSize ? 'is-active' : ''}" data-size="${s}" ${fits.includes(s) ? '' : 'disabled'}>
           <b>${s}×${s}</b><span>${MIN_FOR_SIZE[s]}+ uitspraken</span></button>`)
       .join('');
+    const modes = [
+      ['line', 'Rij', 'Een volle rij, kolom of diagonaal'],
+      ['full', 'Volle kaart', 'Alle vakjes afgestreept'],
+    ]
+      .map(([m, label, sub]) => `<button class="size ${m === setupMode ? 'is-active' : ''}" data-mode="${m}"><b class="size-word">${label}</b><span>${sub}</span></button>`)
+      .join('');
     return `<div class="setup">
       <h2 class="setup-title">${state.night ? 'Nieuwe avond' : 'Aftrap'}</h2>
       <p class="muted">${
         fits.length
-          ? `Kies het formaat van de kaarten. Iedereen krijgt een eigen, willekeurige kaart uit de ${count} uitspraken.${state.night ? ' De huidige avond wordt afgesloten.' : ''}`
+          ? `Kies het formaat en wanneer het bingo is. Iedereen krijgt een eigen, willekeurige kaart uit de ${count} uitspraken.${state.night ? ' De huidige avond wordt afgesloten.' : ''}`
           : `Er zijn nog maar ${count} uitspraken. Voeg er minstens 9 toe bij <a href="#" data-go="quotes" style="color:var(--accent)">Uitspraken</a> om te beginnen.`
       }</p>
+      <p class="field-label">Kaartformaat</p>
       <div class="sizes">${sizes}</div>
+      <p class="field-label">Bingo bij</p>
+      <div class="sizes modes">${modes}</div>
       <button class="btn btn-primary btn-wide" data-action="start" ${setupSize ? '' : 'disabled'}>Avond starten</button>
       ${state.night ? '<div class="card-actions"><button class="link-btn" data-action="cancel-setup">Annuleren</button></div>' : ''}
     </div>`;
@@ -262,14 +280,19 @@
       })
       .join('');
     const lineWord = me.lines === 1 ? 'Lijn' : 'Lijnen';
+    const left = me.total - me.marked;
+    const second = isFull()
+      ? `<div class="stat ${left ? '' : 'is-hot'}"><b>${left}</b><span>Te gaan</span></div>`
+      : `<div class="stat ${me.lines ? 'is-hot' : ''}"><b>${me.lines}</b><span>${lineWord}</span></div>`;
+    const goal = isFull() ? 'Bingo bij een volle kaart' : 'Bingo bij een volle rij, kolom of diagonaal';
     return `<div class="card-head">
         <div>
           <div class="card-name">${esc(me.name)}</div>
-          <div class="card-sub muted small">Tik een vakje aan zodra het gebeurt</div>
+          <div class="card-sub muted small">Tik een vakje aan zodra het gebeurt · ${goal}</div>
         </div>
         <div class="stats">
           <div class="stat"><b>${me.marked}<span style="font-size:15px">/${me.total}</span></b><span>Vakjes</span></div>
-          <div class="stat ${me.lines ? 'is-hot' : ''}"><b>${me.lines}</b><span>${lineWord}</span></div>
+          ${second}
         </div>
       </div>
       <div class="card"><div class="grid s${size}" role="group" aria-label="Bingokaart">${cells}</div></div>
@@ -291,15 +314,44 @@
     list.innerHTML = players
       .map((p, i) => {
         const pct = p.total ? Math.round((p.marked / p.total) * 100) : 0;
-        const badge = p.full ? '<span class="badge badge-gold">Volle kaart</span>' : p.lines ? `<span class="badge">Bingo${p.lines > 1 ? ` ×${p.lines}` : ''}</span>` : '';
+        const badge = p.full ? '<span class="badge badge-gold">Volle kaart</span>' : !isFull() && p.lines ? `<span class="badge">Bingo${p.lines > 1 ? ` ×${p.lines}` : ''}</span>` : '';
         return `<li class="row ${p.name === myName ? 'is-me' : ''}">
           <span class="pos ${p.marked ? 'has-score' : ''}">${i + 1}</span>
           <div class="row-name"><strong><span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span>${badge}</strong><div class="bar"><i style="width:${pct}%"></i></div></div>
           <div class="row-score">${p.marked}<small>/${p.total}</small></div>
+          ${removeBtn(p)}
         </li>`;
       })
       .join('');
   }
+
+  function removeBtn(p) {
+    const armed = armedPlayer === p.id;
+    return `<button class="row-del ${armed ? 'is-armed' : ''}" data-remove="${esc(p.id)}" title="${esc(p.name)} verwijderen" aria-label="${esc(p.name)} verwijderen">${armed ? 'Zeker?' : '×'}</button>`;
+  }
+
+  // Removing a player needs a second click within 3 seconds; the armed state survives the poll redraw.
+  $('#leaderboard').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-remove]');
+    if (!btn) return;
+    const id = btn.dataset.remove;
+    clearTimeout(armTimer);
+    if (armedPlayer !== id) {
+      armedPlayer = id;
+      armTimer = setTimeout(() => { armedPlayer = null; renderLeaderboard(); }, 3000);
+      return renderLeaderboard();
+    }
+    armedPlayer = null;
+    const mine = state.night ? store.player(state.night.id) : null;
+    try {
+      const data = await api(`/api/players/${encodeURIComponent(id)}` + (mine ? `?player=${encodeURIComponent(mine)}` : ''), { method: 'DELETE' });
+      setState(data);
+      toast('Speler verwijderd');
+    } catch (err) {
+      toast(err.message, true);
+      renderLeaderboard();
+    }
+  });
 
   function renderFeed() {
     const feed = state?.feed || [];
@@ -313,6 +365,12 @@
     if (go) {
       e.preventDefault();
       return switchView(go.dataset.go);
+    }
+
+    const mode = e.target.closest('[data-mode]');
+    if (mode) {
+      setupMode = mode.dataset.mode;
+      return renderPlay();
     }
 
     const size = e.target.closest('[data-size]');
@@ -330,6 +388,7 @@
     if (action === 'switch-player') {
       store.setPlayer(state.night.id, null);
       state.me = null;
+      lastWins = null;
       return renderPlay();
     }
 
@@ -365,6 +424,7 @@
   $('#new-night').addEventListener('click', () => {
     showSetup = true;
     setupSize = state?.night?.size ?? null;
+    setupMode = state?.night?.mode || 'line';
     renderPlay();
     $('#card-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -373,7 +433,7 @@
     if (!setupSize || busy) return;
     busy = true;
     try {
-      const data = await api('/api/night', { method: 'POST', body: { size: setupSize } });
+      const data = await api('/api/night', { method: 'POST', body: { size: setupSize, mode: setupMode } });
       showSetup = false;
       setState(data);
       toast('Aftrap! Vul je naam in voor je kaart.');
@@ -392,7 +452,6 @@
       const data = await api('/api/join', { method: 'POST', body: { name } });
       store.name = data.me.name;
       store.setPlayer(data.night.id, data.me.id);
-      lastLines = data.me.lines;
       setState(data);
     } catch (err) {
       toast(err.message, true);

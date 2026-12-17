@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS quotes (
 CREATE TABLE IF NOT EXISTS nights (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   size INTEGER NOT NULL,
+  mode TEXT NOT NULL DEFAULT 'line', -- 'line': any row/column/diagonal wins; 'full': the whole card
   active INTEGER NOT NULL DEFAULT 1,
   created_at INTEGER NOT NULL
 );

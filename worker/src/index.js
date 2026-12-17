@@ -113,7 +113,8 @@ async function route(request, env) {
   }
 
   if (path === '/api/night' && method === 'POST') {
-    const { size } = await body(request);
+    const { size, mode } = await body(request);
+    const winMode = mode === 'full' ? 'full' : 'line';
     const { count } = await db.prepare('SELECT COUNT(*) AS count FROM quotes').first();
     const wanted = [5, 4, 3].includes(Number(size)) ? Number(size) : [5, 4, 3].find((s) => count >= MIN_FOR_SIZE[s]);
     if (!wanted || count < MIN_FOR_SIZE[wanted]) {
@@ -122,7 +123,7 @@ async function route(request, env) {
     }
     await db.batch([
       db.prepare('UPDATE nights SET active = 0 WHERE active = 1'),
-      db.prepare('INSERT INTO nights (size, active, created_at) VALUES (?, 1, ?)').bind(wanted, Date.now()),
+      db.prepare('INSERT INTO nights (size, mode, active, created_at) VALUES (?, ?, 1, ?)').bind(wanted, winMode, Date.now()),
     ]);
     return json(await state(db, null));
   }
@@ -156,6 +157,12 @@ async function route(request, env) {
     return json(await state(db, player.id));
   }
 
+  const playerMatch = path.match(/^\/api\/players\/([\w-]+)$/);
+  if (playerMatch && method === 'DELETE') {
+    await db.prepare('DELETE FROM players WHERE id = ?').bind(playerMatch[1]).run();
+    return json(await state(db, url.searchParams.get('player')));
+  }
+
   const markMatch = path.match(/^\/api\/players\/([\w-]+)\/mark$/);
   if (markMatch && method === 'POST') {
     const { index, marked } = await body(request);
@@ -177,7 +184,7 @@ async function route(request, env) {
 }
 
 async function activeNight(db) {
-  return db.prepare('SELECT id, size, created_at FROM nights WHERE active = 1 ORDER BY id DESC LIMIT 1').first();
+  return db.prepare('SELECT id, size, mode, created_at FROM nights WHERE active = 1 ORDER BY id DESC LIMIT 1').first();
 }
 
 async function state(db, playerId) {
@@ -194,22 +201,28 @@ async function state(db, playerId) {
   const players = results.map((p) => {
     const card = JSON.parse(p.card);
     const marks = JSON.parse(p.marks);
-    const stats = score(card, marks, night.size);
+    const stats = score(card, marks, night.size, night.mode);
     card.forEach((text, i) => {
       if (text !== FREE && marks[i]) feed.push({ name: p.name, text, at: marks[i] });
     });
     if (p.id === playerId) me = { id: p.id, name: p.name, card, marks: marks.map(Boolean), ...stats };
     const { winningCells, ...summary } = stats;
-    return { name: p.name, ...summary, joinedAt: p.created_at };
+    return { id: p.id, name: p.name, ...summary, joinedAt: p.created_at };
   });
 
-  players.sort((a, b) => b.full - a.full || b.lines - a.lines || b.marked - a.marked || (a.firstBingoAt || Infinity) - (b.firstBingoAt || Infinity) || a.joinedAt - b.joinedAt);
+  // Whoever got there first ranks higher among equals: the first line in line mode, the last square in full mode.
+  const doneAt = (p) => (night.mode === 'full' ? p.fullAt : p.firstBingoAt) || Infinity;
+  players.sort((a, b) =>
+    night.mode === 'full'
+      ? b.full - a.full || b.marked - a.marked || doneAt(a) - doneAt(b) || a.joinedAt - b.joinedAt
+      : b.full - a.full || b.lines - a.lines || b.marked - a.marked || doneAt(a) - doneAt(b) || a.joinedAt - b.joinedAt,
+  );
   feed.sort((a, b) => b.at - a.at);
 
   return { night, quoteCount, players, feed: feed.slice(0, 8), me };
 }
 
-function score(card, marks, size) {
+function score(card, marks, size, mode) {
   const on = (r, c) => Boolean(marks[r * size + c]);
   const lines = [];
   for (let r = 0; r < size; r++) lines.push([...Array(size)].map((_, c) => [r, c]));
@@ -224,15 +237,14 @@ function score(card, marks, size) {
     : null;
   const playable = card.filter((t) => t !== FREE).length;
   const marked = card.filter((t, i) => t !== FREE && marks[i]).length;
+  const full = marked === playable;
+  const fullAt = full ? Math.max(...card.map((t, i) => (t === FREE ? 0 : marks[i]))) : null;
+  const winningCells =
+    mode === 'full'
+      ? (full ? card.map((_, i) => i) : [])
+      : [...new Set(done.flat().map(([r, c]) => r * size + c))];
 
-  return {
-    marked,
-    total: playable,
-    lines: done.length,
-    full: marked === playable ? 1 : 0,
-    firstBingoAt,
-    winningCells: [...new Set(done.flat().map(([r, c]) => r * size + c))],
-  };
+  return { marked, total: playable, lines: done.length, full: full ? 1 : 0, firstBingoAt, fullAt, winningCells };
 }
 
 function shuffle(arr) {

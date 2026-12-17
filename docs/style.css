@@ -362,6 +362,9 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px; }
 }
 .size b { display: block; font-family: var(--cond); font-weight: 800; font-size: 34px; line-height: 1; }
 .size span { font-size: 12px; color: var(--muted); }
+.modes { grid-template-columns: repeat(2, 1fr); }
+.size b.size-word { font-size: 26px; line-height: 1.15; }
+.setup .field-label { margin: 0 0 8px; }
 .size:hover, .size:focus-visible { border-color: #fff; outline: none; }
 .size.is-active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .size.is-active span { color: var(--accent-ink); opacity: 0.7; }
@@ -388,7 +391,7 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px; }
 .table { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .row {
   display: grid;
-  grid-template-columns: 34px 1fr 44px;
+  grid-template-columns: 34px 1fr 44px auto;
   align-items: center;
   gap: 12px;
   padding: 8px 10px;
@@ -436,6 +439,23 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s; }
 .row-score { text-align: right; font-family: var(--cond); font-weight: 800; font-size: 20px; line-height: 1; }
 .row-score small { display: block; font-weight: 600; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
+.row-del {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.5;
+}
+.row:hover .row-del, .row-del:focus-visible { opacity: 1; }
+.row-del:hover, .row-del:focus-visible { border-color: var(--danger); color: var(--danger); outline: none; }
+.row-del.is-armed { opacity: 1; background: var(--danger); border-color: var(--danger); color: #fff; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
 .empty { padding: 14px 4px; color: var(--muted); font-size: 14px; list-style: none; }
 
 .feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
