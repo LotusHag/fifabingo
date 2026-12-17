@@ -12,7 +12,7 @@ run_worker_first = ["/api/*"]
 
 # PASSWORD is a secret (npx wrangler secret put PASSWORD), never in this file.
 [vars]
-ALLOWED_ORIGINS = "https://lotushag.github.io"
+ALLOWED_ORIGINS = "https://fifabingo.lotushag.com"
 
 [[d1_databases]]
 binding = "DB"

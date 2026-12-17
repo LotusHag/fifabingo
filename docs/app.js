@@ -1,6 +1,5 @@
 (() => {
-  // Same origin on fifabingo.lotushag.com; the GitHub Pages copy calls the Worker directly.
-  const API = location.hostname.endsWith('github.io') ? 'https://fifabingo-api.maurits-hag.workers.dev' : '';
+  const API = '';
   const FREE = '__FREE__';
   const POLL_MS = 4000;
   const MIN_FOR_SIZE = { 3: 9, 4: 16, 5: 24 };
