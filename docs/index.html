@@ -40,6 +40,7 @@
       <nav class="tabs" role="tablist">
         <button class="tab is-active" role="tab" data-view="play" aria-selected="true">Spelen</button>
         <button class="tab" role="tab" data-view="quotes" aria-selected="false">Uitspraken <span id="quote-count" class="tab-count"></span></button>
+        <button class="tab" role="tab" data-view="players" aria-selected="false">Spelers <span id="player-count" class="tab-count"></span></button>
       </nav>
       <div class="top-right">
         <div id="me-chip" class="me-chip" hidden></div>
@@ -80,7 +81,7 @@
             <div class="panel-head"><h2 class="h">Toevoegen</h2></div>
             <form id="quote-form" class="quote-form">
               <textarea id="quote-input" class="input textarea" rows="4" maxlength="2000" placeholder="Bijv. &quot;Ik zat in de lag&quot;"></textarea>
-              <p class="muted small">Eén per regel om er meerdere tegelijk toe te voegen. Enter voegt toe, Shift+Enter is een nieuwe regel.</p>
+              <p class="muted small">Eén per regel om er meerdere tegelijk toe te voegen. Enter voegt toe, Shift+Enter is een nieuwe regel. Maximaal 120 tekens; lange uitspraken komen kleiner op de kaart.</p>
               <button class="btn btn-primary btn-wide" type="submit">Toevoegen</button>
             </form>
           </div>
@@ -91,6 +92,18 @@
             </div>
             <ul id="quote-list" class="quote-list"></ul>
           </div>
+        </div>
+      </section>
+
+      <!-- Spelers -->
+      <section id="view-players" class="view" hidden>
+        <div class="panel players-panel">
+          <div class="panel-head">
+            <h2 class="h">Spelers vanavond</h2>
+            <span id="players-night" class="muted small"></span>
+          </div>
+          <ul id="player-list" class="quote-list"></ul>
+          <p class="muted small players-note">Een verwijderde speler verliest zijn kaart. Met dezelfde naam opnieuw meedoen geeft een nieuwe kaart.</p>
         </div>
       </section>
     </main>

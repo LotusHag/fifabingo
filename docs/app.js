@@ -123,12 +123,13 @@
     });
     $('#view-play').hidden = next !== 'play';
     $('#view-quotes').hidden = next !== 'quotes';
-    if (next === 'play') {
-      refreshState();
-      startPolling();
-    } else {
+    $('#view-players').hidden = next !== 'players';
+    if (next === 'quotes') {
       stopPolling();
       refreshQuotes();
+    } else {
+      refreshState();
+      startPolling();
     }
   }
 
@@ -147,7 +148,7 @@
     pollTimer = null;
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && view === 'play' && !$('#app').hidden) refreshState();
+    if (!document.hidden && view !== 'quotes' && !$('#app').hidden) refreshState();
   });
 
   async function refreshState() {
@@ -204,6 +205,7 @@
 
     renderLeaderboard();
     renderFeed();
+    renderPlayers();
   }
 
   // Re-render only on change, and keep typed text and focus, since the poll redraws every few seconds.
@@ -214,6 +216,7 @@
     const inputs = [...el.querySelectorAll('input[name]')].map((i) => [i.name, i.value, i === active, i.selectionStart]);
     el.innerHTML = html;
     el._html = html;
+    fitCells(el);
     for (const [name, value, focused, pos] of inputs) {
       const input = el.querySelector(`input[name="${name}"]`);
       if (!input) continue;
@@ -225,6 +228,37 @@
     }
     if (cell !== undefined) el.querySelector(`[data-cell="${cell}"]`)?.focus({ preventScroll: true });
   }
+
+  const MIN_CELL_PX = 8;
+  // Shrink each square's text until it fits; at the smallest readable size, cut it off with an ellipsis.
+  function fitCells(root = document) {
+    for (const span of root.querySelectorAll('.cell-text')) {
+      const cell = span.parentElement;
+      const full = span.dataset.full;
+      span.textContent = full;
+      cell.style.fontSize = '';
+      const cs = getComputedStyle(cell);
+      const room = cell.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const fits = () => span.offsetHeight <= room && span.scrollWidth <= span.offsetWidth + 1;
+      let size = parseFloat(cs.fontSize);
+      while (!fits() && size > MIN_CELL_PX) {
+        size = Math.max(MIN_CELL_PX, size - 0.5);
+        cell.style.fontSize = size + 'px';
+      }
+      if (fits()) continue;
+      const words = full.split(' ');
+      while (words.length > 1 && !fits()) {
+        words.pop();
+        span.textContent = words.join(' ').replace(/[,.;:!?-]+$/, '') + '…';
+      }
+    }
+  }
+  let fitTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => fitCells(), 150);
+  });
+  document.fonts?.ready.then(() => fitCells());
 
   function setupHtml() {
     const count = state.quoteCount;
@@ -275,7 +309,7 @@
       .map((text, i) => {
         if (text === FREE) return `<div class="cell is-free is-marked ${win.has(i) ? 'is-win' : ''}">Free</div>`;
         const cls = ['cell', me.marks[i] && 'is-marked', win.has(i) && 'is-win', text.length > 42 && 'is-long'].filter(Boolean).join(' ');
-        return `<button class="${cls}" data-cell="${i}" aria-pressed="${me.marks[i]}" lang="nl">${esc(text)}</button>`;
+        return `<button class="${cls}" data-cell="${i}" aria-pressed="${me.marks[i]}" lang="nl" title="${esc(text)}"><span class="cell-text" data-full="${esc(text)}">${esc(text)}</span></button>`;
       })
       .join('');
     const lineWord = me.lines === 1 ? 'Lijn' : 'Lijnen';
@@ -318,27 +352,44 @@
           <span class="pos ${p.marked ? 'has-score' : ''}">${i + 1}</span>
           <div class="row-name"><strong><span style="overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</span>${badge}</strong><div class="bar"><i style="width:${pct}%"></i></div></div>
           <div class="row-score">${p.marked}<small>/${p.total}</small></div>
-          ${removeBtn(p)}
         </li>`;
       })
       .join('');
   }
 
-  function removeBtn(p) {
-    const armed = armedPlayer === p.id;
-    return `<button class="row-del ${armed ? 'is-armed' : ''}" data-remove="${esc(p.id)}" title="${esc(p.name)} verwijderen" aria-label="${esc(p.name)} verwijderen">${armed ? 'Zeker?' : '×'}</button>`;
+  /* Players view */
+
+  function renderPlayers() {
+    const players = state?.players || [];
+    $('#player-count').textContent = state?.night ? players.length : '';
+    $('#players-night').textContent = state?.night ? `${dateLabel(state.night.created_at)} · ${state.night.size}×${state.night.size}` : '';
+    const myName = state?.me?.name;
+    const empty = !state?.night ? 'Nog geen avond gestart.' : 'Nog niemand heeft een kaart opgehaald.';
+    const sorted = [...players].sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+    $('#player-list').innerHTML = sorted.length
+      ? sorted
+          .map((p) => {
+            const armed = armedPlayer === p.id;
+            return `<li class="quote">
+              <span><strong class="player-name">${esc(p.name)}</strong>${p.name === myName ? ' <span class="badge">Jij</span>' : ''}
+                <span class="muted small">· ${p.marked}/${p.total} vakjes</span></span>
+              <button class="del ${armed ? 'is-armed' : ''}" data-remove="${esc(p.id)}">${armed ? 'Zeker?' : 'Verwijderen'}</button>
+            </li>`;
+          })
+          .join('')
+      : `<li class="empty">${empty}</li>`;
   }
 
   // Removing a player needs a second click within 3 seconds; the armed state survives the poll redraw.
-  $('#leaderboard').addEventListener('click', async (e) => {
+  $('#player-list').addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-remove]');
     if (!btn) return;
     const id = btn.dataset.remove;
     clearTimeout(armTimer);
     if (armedPlayer !== id) {
       armedPlayer = id;
-      armTimer = setTimeout(() => { armedPlayer = null; renderLeaderboard(); }, 3000);
-      return renderLeaderboard();
+      armTimer = setTimeout(() => { armedPlayer = null; renderPlayers(); }, 3000);
+      return renderPlayers();
     }
     armedPlayer = null;
     const mine = state.night ? store.player(state.night.id) : null;
@@ -348,7 +399,7 @@
       toast('Speler verwijderd');
     } catch (err) {
       toast(err.message, true);
-      renderLeaderboard();
+      renderPlayers();
     }
   });
 
