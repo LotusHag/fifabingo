@@ -69,19 +69,8 @@ button { cursor: pointer; }
 .small { font-size: 13px; }
 
 /* Crest */
-.crest {
-  width: 34px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--cond);
-  font-weight: 800;
-  font-size: 15px;
-  clip-path: polygon(50% 0, 100% 12%, 100% 55%, 50% 100%, 0 55%, 0 12%);
-}
-.crest-lg { width: 76px; height: 86px; font-size: 32px; margin: 0 auto 18px; }
+.crest { display: block; width: auto; height: 52px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
+.crest-lg { height: 130px; margin: 0 auto 20px; }
 
 /* Buttons and inputs */
 .btn {
