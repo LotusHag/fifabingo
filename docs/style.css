@@ -68,24 +68,6 @@ button { cursor: pointer; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 
-/* Controller-style key hints */
-.key {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0b1220;
-  font-family: var(--cond);
-  font-weight: 800;
-  font-size: 13px;
-  line-height: 1;
-}
-.key-shoulder { border-radius: 5px; min-width: 26px; height: 20px; font-size: 12px; }
-.btn-primary .key { background: var(--accent-ink); color: var(--accent); }
-
 /* Crest */
 .crest {
   width: 34px;
@@ -203,7 +185,6 @@ button { cursor: pointer; }
   text-transform: uppercase;
 }
 .tabs { display: flex; align-items: center; gap: 4px; }
-.tabs .key-shoulder { margin: 0 8px; }
 .tab {
   position: relative;
   height: 64px;
@@ -229,8 +210,19 @@ button { cursor: pointer; }
   background: var(--accent);
 }
 .tab-count { color: var(--muted); font-weight: 600; font-size: 15px; }
+.top-right { justify-self: end; display: flex; align-items: center; gap: 14px; }
+.logout {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.logout:hover, .logout:focus-visible { color: var(--text); border-color: #fff; outline: none; }
 .me-chip {
-  justify-self: end;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -485,25 +477,6 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px; }
 .del:hover, .del:focus-visible { border-color: var(--danger); color: var(--danger); outline: none; }
 .del.is-armed { background: var(--danger); border-color: var(--danger); color: #fff; }
 
-/* Footer hints */
-.hints {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 14px 24px;
-  border-top: 1px solid var(--line);
-  font-family: var(--cond);
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.hint, .hint-btn { display: inline-flex; align-items: center; gap: 8px; }
-.hint .key + .key { margin-left: -4px; }
-.hint-btn { margin-left: auto; border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
-.hint-btn:hover { color: var(--text); }
-
 /* Toast and celebration */
 .toast {
   position: fixed;
@@ -570,9 +543,8 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px; }
   body { font-size: 14px; }
   .topbar { grid-template-columns: auto 1fr; height: auto; padding: 10px 14px 0; gap: 4px 12px; }
   .brand-text { font-size: 21px; }
-  .me-chip { grid-column: 2; grid-row: 1; }
+  .top-right { grid-column: 2; grid-row: 1; }
   .tabs { grid-column: 1 / -1; justify-content: center; }
-  .tabs .key-shoulder { display: none; }
   .tab { height: 46px; font-size: 17px; flex: 1; }
   main { padding: 12px; }
   .panel { padding: 12px; }
@@ -580,7 +552,6 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 24px; }
   .card-name { font-size: 28px; }
   .stat { min-width: 60px; padding: 5px 8px; }
   .stat b { font-size: 22px; }
-  .hint { display: none; }
   .title { font-size: 54px; }
   .input-sm { width: 120px; }
 }

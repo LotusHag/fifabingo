@@ -1,5 +1,6 @@
 (() => {
-  const API = 'https://fifabingo-api.maurits-hag.workers.dev';
+  // Same origin on fifabingo.lotushag.com; the GitHub Pages copy calls the Worker directly.
+  const API = location.hostname.endsWith('github.io') ? 'https://fifabingo-api.maurits-hag.workers.dev' : '';
   const FREE = '__FREE__';
   const POLL_MS = 4000;
   const MIN_FOR_SIZE = { 3: 9, 4: 16, 5: 24 };
@@ -131,14 +132,6 @@
 
   document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => switchView(t.dataset.view)));
 
-  document.addEventListener('keydown', (e) => {
-    if ($('#app').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
-    const k = e.key.toLowerCase();
-    if (k === 'q') switchView('play');
-    if (k === 'e') switchView('quotes');
-  });
-
   /* Polling */
 
   function startPolling() {
@@ -241,7 +234,7 @@
           : `Er zijn nog maar ${count} uitspraken. Voeg er minstens 9 toe bij <a href="#" data-go="quotes" style="color:var(--accent)">Uitspraken</a> om te beginnen.`
       }</p>
       <div class="sizes">${sizes}</div>
-      <button class="btn btn-primary btn-wide" data-action="start" ${setupSize ? '' : 'disabled'}><span class="key">A</span> Avond starten</button>
+      <button class="btn btn-primary btn-wide" data-action="start" ${setupSize ? '' : 'disabled'}>Avond starten</button>
       ${state.night ? '<div class="card-actions"><button class="link-btn" data-action="cancel-setup">Annuleren</button></div>' : ''}
     </div>`;
   }
@@ -253,7 +246,7 @@
       <p class="muted">Vul je naam in en je krijgt je eigen kaart voor vanavond. Dezelfde naam geeft altijd dezelfde kaart terug.</p>
       <form class="join-form" data-form="join">
         <input class="input" name="name" maxlength="24" placeholder="Je naam" autocomplete="nickname" value="${esc(store.name)}" required>
-        <button class="btn btn-primary" type="submit"><span class="key">A</span> Kaart ophalen</button>
+        <button class="btn btn-primary" type="submit">Kaart ophalen</button>
       </form>
       ${names ? `<p class="field-label" style="margin:22px 0 0">Al op de kaart? Kies je naam</p><div class="chips">${names}</div>` : ''}
     </div>`;
@@ -353,7 +346,7 @@
     joinAs(new FormData(e.target).get('name'));
   });
 
-  // Arrow keys walk the card like a controller d-pad.
+  // Arrow keys move between cells.
   $('#card-area').addEventListener('keydown', (e) => {
     const cell = e.target.closest('.cell');
     if (!cell || !state?.night) return;

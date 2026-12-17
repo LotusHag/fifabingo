@@ -24,7 +24,7 @@
       <form id="login-form" class="login-form" autocomplete="on">
         <label class="field-label" for="pw">Wachtwoord</label>
         <input id="pw" class="input" type="password" autocomplete="current-password" autocapitalize="off" required>
-        <button class="btn btn-primary btn-wide" type="submit"><span class="key">A</span> Doorgaan</button>
+        <button class="btn btn-primary btn-wide" type="submit">Doorgaan</button>
         <p id="login-error" class="form-error" role="alert"></p>
       </form>
     </div>
@@ -38,12 +38,15 @@
         <div class="brand-text">FIFA <span>Bingo</span></div>
       </div>
       <nav class="tabs" role="tablist">
-        <span class="key key-shoulder" aria-hidden="true">Q</span>
         <button class="tab is-active" role="tab" data-view="play" aria-selected="true">Spelen</button>
         <button class="tab" role="tab" data-view="quotes" aria-selected="false">Uitspraken <span id="quote-count" class="tab-count"></span></button>
-        <span class="key key-shoulder" aria-hidden="true">E</span>
       </nav>
-      <div id="me-chip" class="me-chip" hidden></div>
+      <div class="top-right">
+        <div id="me-chip" class="me-chip" hidden></div>
+        <button id="logout" class="logout" type="button" title="Uitloggen" aria-label="Uitloggen">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </div>
     </header>
 
     <main>
@@ -78,7 +81,7 @@
             <form id="quote-form" class="quote-form">
               <textarea id="quote-input" class="input textarea" rows="4" maxlength="2000" placeholder="Bijv. &quot;Ik zat in de lag&quot;"></textarea>
               <p class="muted small">Eén per regel om er meerdere tegelijk toe te voegen. Enter voegt toe, Shift+Enter is een nieuwe regel.</p>
-              <button class="btn btn-primary btn-wide" type="submit"><span class="key">A</span> Toevoegen</button>
+              <button class="btn btn-primary btn-wide" type="submit">Toevoegen</button>
             </form>
           </div>
           <div class="panel">
@@ -91,12 +94,6 @@
         </div>
       </section>
     </main>
-
-    <footer class="hints">
-      <span class="hint" aria-hidden="true"><span class="key">A</span> Selecteren</span>
-      <span class="hint" aria-hidden="true"><span class="key key-shoulder">Q</span><span class="key key-shoulder">E</span> Wissel tab</span>
-      <button id="logout" class="hint-btn" type="button"><span class="key">B</span> Uitloggen</button>
-    </footer>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
