@@ -1,0 +1,13 @@
+name = "fifabingo-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# PASSWORD is a secret (npx wrangler secret put PASSWORD), never in this file.
+[vars]
+ALLOWED_ORIGINS = "https://lotushag.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fifabingo"
+database_id = "5db652ae-f036-455a-b183-4a43a54dfef1"

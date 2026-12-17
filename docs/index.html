@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a12">
+  <meta name="robots" content="noindex">
+  <title>FIFA Bingo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 6v9c0 7.5 5 12.5 12 15 7-2.5 12-7.5 12-15V6z' fill='%2300f08a'/%3E%3Cpath d='M11 10h10v3h-6.5v2.5H20v3h-5.5V23H11z' fill='%23060a12'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+
+  <!-- Login -->
+  <section id="login" class="login" hidden>
+    <div class="login-inner">
+      <div class="crest crest-lg" aria-hidden="true">FB</div>
+      <h1 class="title">FIFA <span>Bingo</span></h1>
+      <p class="kicker">Pro Clubs editie</p>
+      <form id="login-form" class="login-form" autocomplete="on">
+        <label class="field-label" for="pw">Wachtwoord</label>
+        <input id="pw" class="input" type="password" autocomplete="current-password" autocapitalize="off" required>
+        <button class="btn btn-primary btn-wide" type="submit"><span class="key">A</span> Doorgaan</button>
+        <p id="login-error" class="form-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- App -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <div class="crest" aria-hidden="true">FB</div>
+        <div class="brand-text">FIFA <span>Bingo</span></div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <span class="key key-shoulder" aria-hidden="true">Q</span>
+        <button class="tab is-active" role="tab" data-view="play" aria-selected="true">Spelen</button>
+        <button class="tab" role="tab" data-view="quotes" aria-selected="false">Uitspraken <span id="quote-count" class="tab-count"></span></button>
+        <span class="key key-shoulder" aria-hidden="true">E</span>
+      </nav>
+      <div id="me-chip" class="me-chip" hidden></div>
+    </header>
+
+    <main>
+      <!-- Spelen -->
+      <section id="view-play" class="view">
+        <div class="play-grid">
+          <div class="panel card-panel">
+            <div id="card-area"></div>
+          </div>
+          <aside class="side">
+            <div class="panel">
+              <div class="panel-head">
+                <h2 class="h">Klassement</h2>
+                <span id="night-label" class="muted small"></span>
+              </div>
+              <ol id="leaderboard" class="table"></ol>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h2 class="h">Laatste acties</h2></div>
+              <ul id="feed" class="feed"></ul>
+            </div>
+            <button id="new-night" class="btn btn-ghost btn-wide" hidden>Nieuwe avond starten</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Uitspraken -->
+      <section id="view-quotes" class="view" hidden>
+        <div class="quotes-grid">
+          <div class="panel">
+            <div class="panel-head"><h2 class="h">Toevoegen</h2></div>
+            <form id="quote-form" class="quote-form">
+              <textarea id="quote-input" class="input textarea" rows="4" maxlength="2000" placeholder="Bijv. &quot;Ik zat in de lag&quot;"></textarea>
+              <p class="muted small">Eén per regel om er meerdere tegelijk toe te voegen. Enter voegt toe, Shift+Enter is een nieuwe regel.</p>
+              <button class="btn btn-primary btn-wide" type="submit"><span class="key">A</span> Toevoegen</button>
+            </form>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="h">Alle uitspraken</h2>
+              <input id="quote-search" class="input input-sm" type="search" placeholder="Zoeken" aria-label="Zoeken">
+            </div>
+            <ul id="quote-list" class="quote-list"></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="hints">
+      <span class="hint" aria-hidden="true"><span class="key">A</span> Selecteren</span>
+      <span class="hint" aria-hidden="true"><span class="key key-shoulder">Q</span><span class="key key-shoulder">E</span> Wissel tab</span>
+      <button id="logout" class="hint-btn" type="button"><span class="key">B</span> Uitloggen</button>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="celebrate" class="celebrate" aria-hidden="true"><div class="celebrate-band"><span>Bingo!</span></div></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
